@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>MeetingMind – AI Meeting Notes Analyzer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #020617;
+      --card: #020617;
+      --accent: #22c55e;
+      --accent-soft: rgba(34, 197, 94, 0.12);
+      --border-subtle: #1e293b;
+      --text-main: #e5e7eb;
+      --text-muted: #9ca3af;
+      --error: #fecaca;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #1e293b 0, #020617 50%, #000 100%);
+      color: var(--text-main);
+    }
+
+    .page {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 24px 12px 32px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1100px;
+    }
+
+    .header {
+      margin-bottom: 16px;
+    }
+
+    .title {
+      font-size: 1.8rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--accent-soft);
+      color: var(--accent);
+      background: rgba(15, 23, 42, 0.9);
+    }
+
+    .subtitle {
+      font-size: 0.96rem;
+      color: var(--text-muted);
+      max-width: 720px;
+      margin-top: 4px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .card {
+      background: radial-gradient(circle at top left, #020617, #020617 40%, #000 100%);
+      border-radius: 18px;
+      border: 1px solid var(--border-subtle);
+      padding: 14px 16px 16px;
+      box-shadow:
+        0 18px 40px rgba(15, 23, 42, 0.8),
+        0 0 0 1px rgba(15, 23, 42, 0.9);
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .card-subtitle {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 230px;
+      resize: vertical;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(15, 23, 42, 0.88);
+      color: var(--text-main);
+      padding: 10px 11px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      line-height: 1.45;
+    }
+
+    textarea::placeholder {
+      color: #6b7280;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.5);
+    }
+
+    .button-row {
+      margin-top: 8px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .button-primary {
+      border: none;
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: #0b1120;
+      background: linear-gradient(135deg, #22c55e, #38bdf8);
+      box-shadow:
+        0 15px 30px rgba(34, 197, 94, 0.45),
+        0 0 20px rgba(34, 197, 94, 0.35);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .button-primary:hover {
+      filter: brightness(1.05);
+      transform: translateY(-0.5px);
+    }
+
+    .hint {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .section {
+      margin-bottom: 10px;
+    }
+
+    .section h3 {
+      font-size: 0.9rem;
+      margin-bottom: 4px;
+    }
+
+    .section ul {
+      margin: 4px 0 0;
+      padding-left: 18px;
+      font-size: 0.86rem;
+      color: var(--text-main);
+    }
+
+    .section li {
+      margin-bottom: 2px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      margin-right: 4px;
+    }
+
+    .tag-high {
+      border-color: rgba(248, 113, 113, 0.6);
+      color: #fecaca;
+    }
+
+    .tag-medium {
+      border-color: rgba(234, 179, 8, 0.6);
+      color: #facc15;
+    }
+
+    .tag-low {
+      border-color: rgba(52, 211, 153, 0.6);
+      color: #6ee7b7;
+    }
+
+    .placeholder {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      border-radius: 12px;
+      border: 1px dashed rgba(51, 65, 85, 0.9);
+      background: rgba(15, 23, 42, 0.7);
+      padding: 10px 12px;
+    }
+
+    .error-box {
+      margin-bottom: 10px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      color: var(--error);
+      background: rgba(248, 113, 113, 0.08);
+      border: 1px solid rgba(248, 113, 113, 0.5);
+    }
+
+    .footer {
+      margin-top: 12px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+  <div class="container">
+    <header class="header">
+      <div class="title">
+        MeetingMind
+        <span class="badge">AI Meeting Notes Analyzer</span>
+      </div>
+      <p class="subtitle">
+        Paste your meeting notes or transcript. Get a structured summary, action items with owners, and open questions
+        for follow-up. Great for standups, project syncs, and class group meetings.
+      </p>
+    </header>
+
+    {% if error %}
+      <div class="error-box">
+        {{ error }}
+      </div>
+    {% endif %}
+
+    <div class="grid">
+      <section class="card">
+        <div class="card-title">1. Paste meeting notes</div>
+        <div class="card-subtitle">
+          Raw notes from Notion / Docs / Zoom transcript are all fine.
+        </div>
+
+        <form method="post">
+          <textarea
+            name="notes"
+            placeholder="Example:&#10;• Discussed progress on data pipeline. ETL jobs failing overnight due to schema changes.&#10;• Sahil will update the schema mapping and add logging.&#10;• Need decision from PM on whether to backfill last 7 days.&#10;• QA team raised concern about missing edge cases in tests."
+          >{{ original_text }}</textarea>
+
+          <div class="button-row">
+            <button type="submit" class="button-primary">
+              🧠 Analyze meeting
+            </button>
+            <span class="hint">No database. Output is generated on the fly from this text + the model.</span>
+          </div>
+        </form>
+      </section>
+
+      <section class="card">
+        <div class="card-title">2. Output</div>
+        <div class="card-subtitle">
+          Copy directly into your meeting notes, Jira, or task manager.
+        </div>
+
+        {% if result %}
+          <div class="section">
+            <h3>Summary</h3>
+            {% if result.summary %}
+              <ul>
+                {% for bullet in result.summary %}
+                  <li>{{ bullet }}</li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <div class="placeholder">No summary extracted.</div>
+            {% endif %}
+          </div>
+
+          <div class="section">
+            <h3>Action items</h3>
+            {% if result.action_items %}
+              <ul>
+                {% for item in result.action_items %}
+                  <li>
+                    <span class="tag">
+                      👤 {{ item.owner }}
+                    </span>
+                    {% if item.priority == 'high' %}
+                      <span class="tag tag-high">high</span>
+                    {% elif item.priority == 'medium' %}
+                      <span class="tag tag-medium">medium</span>
+                    {% else %}
+                      <span class="tag tag-low">low</span>
+                    {% endif %}
+                    {{ item.task }}
+                    {% if item.due %}
+                      <span class="tag">📅 {{ item.due }}</span>
+                    {% endif %}
+                  </li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <div class="placeholder">No action items detected.</div>
+            {% endif %}
+          </div>
+
+          <div class="section">
+            <h3>Open questions</h3>
+            {% if result.open_questions %}
+              <ul>
+                {% for q in result.open_questions %}
+                  <li>{{ q }}</li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <div class="placeholder">No open questions extracted.</div>
+            {% endif %}
+          </div>
+
+          <div class="section">
+            <h3>Risks / blockers</h3>
+            {% if result.risks %}
+              <ul>
+                {% for r in result.risks %}
+                  <li>{{ r }}</li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <div class="placeholder">No explicit risks mentioned.</div>
+            {% endif %}
+          </div>
+        {% else %}
+          <div class="placeholder">
+            After you paste meeting notes and click <strong>“Analyze meeting”</strong>, you'll see:
+            <ul>
+              <li>Bullet-point summary</li>
+              <li>Action items with owners & priority</li>
+              <li>Open questions and risks</li>
+            </ul>
+          </div>
+        {% endif %}
+      </section>
+    </div>
+
+    <footer class="footer">
+      <span>Built with FastAPI + Jinja + OpenAI.</span>
+      <span>Always sanity-check the extracted tasks before assigning them to people.</span>
+    </footer>
+  </div>
+</div>
+</body>
+</html>
